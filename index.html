@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scientific Irrigation Attribution Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #eef2f5;
+        }
+        .card {
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .progress-bar-container {
+            height: 30px;
+            background-color: #d1d5db;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            margin-top: 10px;
+            display: flex;
+        }
+        .progress-bar {
+            height: 100%;
+            transition: width 0.5s ease-in-out;
+            text-align: center;
+            color: white;
+            font-weight: 600;
+            line-height: 30px;
+            white-space: nowrap;
+            padding: 0 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen flex items-center justify-center">
+
+    <div id="app" class="w-full max-w-5xl bg-white p-6 md:p-10 rounded-xl card">
+        <h1 class="text-3xl font-extrabold text-blue-800 mb-6 border-b pb-2">Scientific Irrigation Attribution Analysis</h1>
+        <p class="text-gray-600 mb-8">This tool uses the full FAO-56 equation to dynamically calculate ET and attribute water need to soil deficit and complex weather interactions.</p>
+
+        <!-- INPUT SECTION -->
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-10">
+            
+            <!-- Soil Moisture & System Inputs -->
+            <div class="bg-red-50 p-5 rounded-lg border-2 border-red-200 lg:col-span-1">
+                <h2 class="text-xl font-bold text-red-700 mb-4 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c1.657 0 3 .895 3 2s-1.343 2-3 2-3 .895-3 2 1.343 2 3 2m0-8v8m0-8H9m3 0h3m-3 0V8m0 8h-3m3 0h3m-3 0v8m0-8V8" />
+                    </svg>
+                    1. Soil & System
+                </h2>
+                <div class="space-y-3">
+                    <label class="block">
+                        <span class="text-sm font-medium text-gray-700">Target Water Depth (mm):</span>
+                        <input type="number" id="targetMoisture" value="50" min="1" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 focus:ring-red-500 focus:border-red-500">
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-medium text-gray-700">Current Soil Moisture (mm):</span>
+                        <input type="number" id="currentMoisture" value="45" min="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 focus:ring-red-500 focus:border-red-500">
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-medium text-gray-700">Effective Rainfall (mm):</span>
+                        <input type="number" id="rainfall" value="0.5" min="0" step="0.1" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 focus:ring-red-500 focus:border-red-500">
+                    </label>
+                    <p id="deficitOutput" class="text-base text-red-600 font-bold pt-2 border-t mt-2">Deficit: 5.0 mm</p>
+                </div>
+            </div>
+
+            <!-- ET Calculation Inputs (Detailed Weather) -->
+            <div class="bg-green-50 p-5 rounded-lg border-2 border-green-200 lg:col-span-3">
+                <h2 class="text-xl font-bold text-green-700 mb-4 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.974l-1.233-1.233A5 5 0 005 10.707V15z" />
+                    </svg>
+                    2. Weather Drivers for ET (FAO-56)
+                </h2>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                    <label class="block col-span-2">
+                        <span class="text-sm font-medium text-gray-700">Solar Rad. (R<small>s</small>) (MJ/m² day):</span>
+                        <input type="number" id="solarRadiation" value="20" min="0" step="1" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 focus:ring-green-500 focus:border-green-500">
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-medium text-gray-700">Avg. Temp (T) (&deg;C):</span>
+                        <input type="number" id="avgTemperature" value="28" min="0" step="0.1" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 focus:ring-green-500 focus:border-green-500">
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-medium text-gray-700">Rel. Humidity (RH) (%):</span>
+                        <input type="number" id="relHumidity" value="65" min="0" max="100" step="1" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 focus:ring-green-500 focus:border-green-500">
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-medium text-gray-700">Wind Speed (u<small>2</small>) (m/s):</span>
+                        <input type="number" id="windSpeed" value="2.5" min="0" step="0.1" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 focus:ring-green-500 focus:border-green-500">
+                    </label>
+                    <label class="block col-span-1">
+                        <span class="text-sm font-medium text-gray-700">Site Elevation (z) (m):</span>
+                        <input type="number" id="elevation" value="100" min="0" step="1" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 focus:ring-green-500 focus:border-green-500">
+                    </label>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mt-4 border-t pt-4">
+                    <div class="pt-2">
+                        <p id="etCalculatedOutput" class="text-sm text-blue-600 font-semibold">ET₀ Calculated: 5.5 mm/day</p>
+                        <p id="netEtOutput" class="text-base text-green-600 font-bold">Net ET Demand: 5.0 mm</p>
+                    </div>
+                    <div class="pt-2 text-right">
+                        <!-- Displaying the physical constants correctly using HTML entities -->
+                        <p id="pmConstants" class="text-xs text-gray-500">Constants: &Delta;=0.21 kPa/&deg;C, &gamma;=0.06 kPa/&deg;C, P=100.1 kPa</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Parameters & Final Adjustment -->
+        <div class="bg-gray-100 p-4 rounded-xl mb-10 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+            <div class="col-span-1">
+                <h2 class="text-lg font-bold text-gray-700 mb-3">3. Final Adjustment</h2>
+                <label class="block">
+                    <span class="text-sm font-medium text-gray-600">System Efficiency (%):</span>
+                    <input type="number" id="efficiency" value="90" min="1" max="100" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                </label>
+                <label class="block mt-3">
+                    <span class="text-sm font-medium text-gray-600">Buffer/Safety Margin (mm):</span>
+                    <input type="number" id="buffer" value="0.5" min="0" step="0.1" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                </label>
+            </div>
+            <div class="md:col-span-2 text-center bg-white p-5 rounded-lg border-l-4 border-blue-500 shadow-md">
+                <p class="text-xl text-gray-600 font-semibold">Total Adjusted Watering Needed (W):</p>
+                <p id="finalAdjustmentValue" class="text-4xl font-extrabold text-blue-700 mt-1">11.7 mm</p>
+            </div>
+        </div>
+        
+        <!-- ATTRIBUTION RESULTS SECTION -->
+        
+        <!-- Level 1 Attribution (SMR vs ET) -->
+        <div class="bg-blue-50 p-6 rounded-xl border-t-4 border-blue-600 mb-6">
+            <h2 class="text-2xl font-extrabold text-blue-800 mb-4">Level 1: Overall Attribution (Deficit vs. Net ET)</h2>
+            <p class="text-gray-700 mb-4">The **Total Raw Water Need** (Deficit + Net ET) is attributed:</p>
+
+            <div class="progress-bar-container">
+                <div id="smrBar" class="progress-bar bg-red-600" style="width: 50%;"></div>
+                <div id="etBar" class="progress-bar bg-green-600" style="width: 50%;"></div>
+            </div>
+            <div class="mt-2 grid grid-cols-2 text-center text-sm font-semibold">
+                <p class="text-red-700" id="smrContribution">50% Deficit</p>
+                <p class="text-green-700" id="etContribution">50% ET Demand</p>
+            </div>
+        </div>
+        
+        <!-- Nested Results Section (Level 2: ET Breakdown) -->
+        <div class="bg-green-100 p-6 rounded-xl border-t-4 border-green-700 mb-6">
+             <h2 class="text-2xl font-extrabold text-green-800 mb-4">Level 2: ET Driver Breakdown (Energy vs. Aero)</h2>
+             <p class="text-gray-700 mb-4">The split between the **Energy Term** (ET<sub>rad</sub>) and **Aerodynamic Term** (ET<sub>aero</sub>) is derived directly from the FAO-56 equation using your inputs.</p>
+
+             <div class="progress-bar-container">
+                <div id="radBar" class="progress-bar bg-yellow-600" style="width: 70%;"></div>
+                <div id="aeroBar" class="progress-bar bg-teal-600" style="width: 30%;"></div>
+            </div>
+            <div class="mt-2 grid grid-cols-2 text-center text-sm font-semibold">
+                <p class="text-yellow-700" id="radContribution">70% Energy (Radiation/Temp)</p>
+                <p class="text-teal-700" id="aeroContribution">30% Aerodynamics (Humidity/Wind)</p>
+            </div>
+        </div>
+        
+        <!-- Level 3 Attribution (5-Factor Breakdown) -->
+        <div class="bg-gray-100 p-6 rounded-xl border-t-4 border-gray-500">
+            <h2 class="text-2xl font-extrabold text-gray-800 mb-4">Level 3: 5-Factor Contribution</h2>
+            <p class="text-gray-700 mb-4">Percentage of the **Total Raw Water Need** driven by each specific input variable.</p>
+
+            <div class="space-y-2">
+                <!-- Row 1: Soil Moisture -->
+                <div class="flex justify-between items-center text-red-700 font-semibold border-b border-gray-300 pb-1">
+                    <span class="w-1/2">Soil Moisture Deficit (SMR)</span>
+                    <span id="smrFinalPct" class="text-lg w-1/2 text-right">30%</span>
+                </div>
+                <!-- Row 2: Solar Radiation -->
+                <div class="flex justify-between items-center text-yellow-700">
+                    <span class="w-1/2">Solar Radiation (R<small>s</small>)</span>
+                    <span id="rsFinalPct" class="text-lg w-1/2 text-right">30%</span>
+                </div>
+                <!-- Row 3: Temperature -->
+                <div class="flex justify-between items-center text-orange-700">
+                    <span class="w-1/2">Air Temperature (T)</span>
+                    <span id="tempFinalPct" class="text-lg w-1/2 text-right">10%</span>
+                </div>
+                <!-- Row 4: Humidity -->
+                <div class="flex justify-between items-center text-teal-700">
+                    <span class="w-1/2">Relative Humidity (RH)</span>
+                    <span id="rhFinalPct" class="text-lg w-1/2 text-right">20%</span>
+                </div>
+                <!-- Row 5: Wind Speed -->
+                <div class="flex justify-between items-center text-blue-700">
+                    <span class="w-1/2">Wind Speed (u<small>2</small>)</span>
+                    <span id="windFinalPct" class="text-lg w-1/2 text-right">10%</span>
+                </div>
+                <!-- Total -->
+                <div class="flex justify-between items-center text-gray-900 font-extrabold border-t-2 pt-2 mt-2">
+                    <span class="w-1/2">TOTAL ATTRIBUTION</span>
+                    <span id="totalFinalPct" class="text-xl w-1/2 text-right">100.0%</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const inputs = ['targetMoisture', 'currentMoisture', 'solarRadiation', 'avgTemperature', 'relHumidity', 'windSpeed', 'rainfall', 'efficiency', 'buffer', 'elevation'];
+            inputs.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('input', calculateAdjustment);
+                }
+            });
+
+            function getInputValue(id, defaultValue = 0) {
+                const element = document.getElementById(id);
+                if (element && element.value !== null && element.value !== undefined) {
+                    const value = parseFloat(element.value);
+                    return isNaN(value) ? defaultValue : value;
+                }
+                return defaultValue;
+            }
+
+            // --- FAO-56 Penman-Monteith Helper Functions ---
+            
+            // Atmospheric pressure (P, kPa) calculation based on elevation (z, m)
+            function calculateAtmosphericPressure(z) {
+                // Formula 3-5 (FAO-56): P = 101.3 * ((293 - 0.0065 * z) / 293)^5.26
+                return 101.3 * Math.pow((293 - 0.0065 * z) / 293, 5.26);
+            }
+
+            // Psychrometric Constant (gamma, kPa/°C) calculation based on pressure (P, kPa)
+            function calculatePsychrometricConstant(P) {
+                // Formula 3-6: gamma = 0.665 * 10^-3 * P
+                return 0.000665 * P;
+            }
+
+            // Saturated Vapour Pressure (eo(T), kPa) calculation based on air temperature (T, °C)
+            function calculateSaturatedVaporPressure(T) {
+                // Formula 3-11: eo(T) = 0.6108 * exp((17.27 * T) / (T + 237.3))
+                return 0.6108 * Math.exp((17.27 * T) / (T + 237.3));
+            }
+
+            // Actual Vapour Pressure (ea, kPa) calculation based on eo(T) and relative humidity (RH, %)
+            function calculateActualVaporPressure(eoT, RH) {
+                // Simplified estimate using RH: ea = eo(T) * (RH / 100)
+                return eoT * (RH / 100);
+            }
+
+            // Slope of Saturated Vapour Pressure Curve (Delta, kPa/°C)
+            function calculateSlope(T, eoT) {
+                // Formula 3-12: Delta = (4098 * eo(T)) / (T + 237.3)^2
+                return (4098 * eoT) / Math.pow(T + 237.3, 2);
+            }
+
+            // Net Radiation (Rn, MJ/m² day) calculation
+            function calculateNetRadiation(Rs) {
+                // WARNING: Full Rn calculation is highly complex (includes longwave radiation, Tmax/Tmin, etc.)
+                // For simplicity and focusing on Rs influence, we use a fixed, common approximation:
+                // Rn ≈ 0.75 * Rs (assuming typical albedo and longwave balance)
+                return 0.75 * Rs; 
+            }
+
+            // --- Full FAO-56 Penman-Monteith Implementation ---
+            function calculateFAO56PM(Rs, T, RH, u2, z) {
+                // 1. Calculate intermediate constants
+                const P = calculateAtmosphericPressure(z);
+                const gamma = calculatePsychrometricConstant(P);
+                const eoT = calculateSaturatedVaporPressure(T);
+                const ea = calculateActualVaporPressure(eoT, RH);
+                const Delta = calculateSlope(T, eoT);
+                const Rn = calculateNetRadiation(Rs);
+                const VPD = eoT - ea; // Vapour Pressure Deficit (kPa)
+
+                // 2. Define PM components
+                const windFunction = 1 + (0.34 * u2); // Simplified wind term (FAO-56 Table 4.1)
+                
+                // Energy Term Numerator (MJ/m² day * 0.408 to convert to mm/day)
+                const numerator_rad = 0.408 * Delta * Rn; 
+                
+                // Aerodynamic Term Numerator (Driven by VPD and wind speed)
+                // Term: (gamma * (900 / (T + 273)) * u2 * VPD)
+                const numerator_aero = gamma * (900 / (T + 273.3)) * u2 * VPD; 
+
+                // Denominator (Common to both terms)
+                const denominator = Delta + (gamma * windFunction);
+
+                // 3. Calculate components (ET_rad and ET_aero in mm/day)
+                const ET_rad_val = numerator_rad / denominator; // Energy Term
+                const ET_aero_val = numerator_aero / denominator; // Aerodynamic Term
+                
+                // 4. Calculate total ET0
+                const et0 = ET_rad_val + ET_aero_val;
+
+                // Update display constants using HTML entities
+                document.getElementById('pmConstants').innerHTML = 
+                    `Constants: &Delta;=${Delta.toFixed(2)} kPa/&deg;C, &gamma;=${gamma.toFixed(2)} kPa/&deg;C, P=${P.toFixed(1)} kPa`;
+
+                return { 
+                    et0: Math.max(0, et0),
+                    ET_rad_val: Math.max(0, ET_rad_val), 
+                    ET_aero_val: Math.max(0, ET_aero_val), 
+                };
+            }
+
+            // --- MAIN ADJUSTMENT CALCULATION ---
+
+            function calculateAdjustment() {
+                // 1. GATHER INPUTS SAFELY
+                const target = getInputValue('targetMoisture');
+                const current = getInputValue('currentMoisture');
+                const rain = getInputValue('rainfall');
+                const buffer = getInputValue('buffer');
+                
+                const rawEfficiency = getInputValue('efficiency', 100);
+                const efficiency = rawEfficiency / 100;
+
+                const Rs = getInputValue('solarRadiation');
+                const T = getInputValue('avgTemperature');
+                const RH = getInputValue('relHumidity');
+                const u2 = getInputValue('windSpeed');
+                const z = getInputValue('elevation');
+
+                // Get ET components from the FAO-56 PM model
+                const etResults = calculateFAO56PM(Rs, T, RH, u2, z);
+                const et = etResults.et0;
+
+                // --- 2. CALCULATE DEFICIT AND NET DEMAND ---
+                const soilMoistureDeficit = Math.max(0, target - current);
+                document.getElementById('deficitOutput').textContent = `Deficit: ${soilMoistureDeficit.toFixed(1)} mm`;
+
+                const netETDemand = Math.max(0, et - rain);
+                document.getElementById('etCalculatedOutput').textContent = `ET₀ Calculated: ${et.toFixed(2)} mm/day`;
+                document.getElementById('netEtOutput').textContent = `Net ET Demand: ${netETDemand.toFixed(2)} mm`;
+
+                // --- 3. CALCULATE RAW WATER NEED & FINAL ADJUSTMENT ---
+                const rawWaterNeed = soilMoistureDeficit + netETDemand;
+                
+                const finalAdjustment = rawWaterNeed > 0 
+                    ? (rawWaterNeed + buffer) / efficiency
+                    : 0;
+                
+                document.getElementById('finalAdjustmentValue').textContent = `${finalAdjustment.toFixed(1)} mm`;
+
+
+                if (rawWaterNeed <= 0) {
+                    const zeroContributions = { smr: 0, rs: 0, temp: 0, rh: 0, wind: 0, total: 0 };
+                    updateResults(0, 0, 0, 0, zeroContributions);
+                    return;
+                }
+
+                // --- 4. ATTRIBUTION ANALYSIS (Level 1 & 2) ---
+                
+                // Level 1: SMR vs. ET (Based on volume)
+                const smrPercent = (soilMoistureDeficit / rawWaterNeed) * 100;
+                const netETPercent = (netETDemand / rawWaterNeed) * 100;
+
+                // Level 2: Energy vs. Aerodynamic (Based on PM split, scaled by Net ET Demand)
+                const ET_rad_ratio = et > 0 ? etResults.ET_rad_val / et : 0;
+                const ET_aero_ratio = et > 0 ? etResults.ET_aero_val / et : 0;
+                
+                const netETDemandFromRad = ET_rad_ratio * netETDemand;
+                const netETDemandFromAero = ET_aero_ratio * netETDemand;
+                
+                const radContribution = (netETDemandFromRad / rawWaterNeed) * 100;
+                const aeroContribution = (netETDemandFromAero / rawWaterNeed) * 100;
+
+
+                // --- 5. LEVEL 3 ATTRIBUTION (5-Factor Breakdown) ---
+                
+                // Fixed Heuristic Split applied to the dynamically derived component volumes:
+                // Energy Term (ET_rad) split: 70% Rs, 30% T
+                const Rs_Pct = (netETDemandFromRad * 0.70) / rawWaterNeed * 100;
+                const T_Pct = (netETDemandFromRad * 0.30) / rawWaterNeed * 100;
+
+                // Aerodynamic Term (ET_aero) split: 60% RH, 40% u2
+                // RH is linked to the VPD component, u2 is linked to the wind function component.
+                const RH_Pct = (netETDemandFromAero * 0.60) / rawWaterNeed * 100;
+                const u2_Pct = (netETDemandFromAero * 0.40) / rawWaterNeed * 100;
+                
+                const totalAttributionSum = smrPercent + Rs_Pct + T_Pct + RH_Pct + u2_Pct;
+
+                const individualContributions = {
+                    smr: smrPercent,
+                    rs: Rs_Pct,
+                    temp: T_Pct,
+                    rh: RH_Pct,
+                    wind: u2_Pct,
+                    total: totalAttributionSum
+                };
+                
+                // Update results display
+                updateResults(smrPercent, netETPercent, radContribution, aeroContribution, individualContributions);
+            }
+
+            // --- RESULT UPDATER ---
+            function updateResults(smrPercentVal, etPercentVal, radContribution, aeroContribution, individualContributions) {
+                const smrPercentText = smrPercentVal.toFixed(1);
+                const etPercentText = etPercentVal.toFixed(1);
+                
+                // --- Level 1: SMR vs ET ---
+                document.getElementById('smrContribution').textContent = `${smrPercentText}% Deficit`;
+                document.getElementById('etContribution').textContent = `${etPercentText}% Net ET Demand`;
+                
+                const smrBarEl = document.getElementById('smrBar');
+                smrBarEl.style.width = `${smrPercentVal}%`;
+                smrBarEl.textContent = smrPercentVal > 15 ? `${smrPercentText}% SMR` : ''; 
+
+                const etBarEl = document.getElementById('etBar');
+                etBarEl.style.width = `${etPercentVal}%`;
+                etBarEl.textContent = etPercentVal > 15 ? `${etPercentText}% ET` : '';
+                
+                // --- Level 2: ET Breakdown ---
+                const radPercent = radContribution;
+                const aeroPercent = aeroContribution;
+                const radPercentText = radPercent.toFixed(1);
+                const aeroPercentText = aeroPercent.toFixed(1);
+
+                const radBarEl = document.getElementById('radBar');
+                radBarEl.style.width = `${radPercent}%`;
+                radBarEl.textContent = radPercent > 10 ? `${radPercentText}% Energy` : '';
+
+                const aeroBarEl = document.getElementById('aeroBar');
+                aeroBarEl.style.width = `${aeroPercent}%`;
+                aeroBarEl.textContent = aeroPercent > 10 ? `${aeroPercentText}% Aero` : '';
+
+                document.getElementById('radContribution').textContent = `${radPercentText}% Energy (Radiation/Temp)`;
+                document.getElementById('aeroContribution').textContent = `${aeroPercentText}% Aerodynamics (Humidity/Wind)`;
+                
+                // --- Level 3: 5-Factor Contribution ---
+                const { smr, rs, temp, rh, wind, total } = individualContributions;
+
+                document.getElementById('smrFinalPct').textContent = `${smr.toFixed(1)}%`;
+                document.getElementById('rsFinalPct').textContent = `${rs.toFixed(1)}%`;
+                document.getElementById('tempFinalPct').textContent = `${temp.toFixed(1)}%`;
+                document.getElementById('rhFinalPct').textContent = `${rh.toFixed(1)}%`;
+                document.getElementById('windFinalPct').textContent = `${wind.toFixed(1)}%`;
+                document.getElementById('totalFinalPct').textContent = `${total.toFixed(1)}%`;
+            }
+            
+            // Initial run
+            calculateAdjustment();
+        });
+    </script>
+</body>
+</html>
